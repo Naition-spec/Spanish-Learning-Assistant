@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🇪🇸 西班牙语学习助手</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes fade-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes flip-in { from { transform: rotateX(90deg); opacity: 0; } to { transform: rotateX(0); opacity: 1; } }
+    @keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(59,130,246,0.4); } 70% { box-shadow: 0 0 0 10px rgba(59,130,246,0); } 100% { box-shadow: 0 0 0 0 rgba(59,130,246,0); } }
+    @keyframes slide-up { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .animate-fade-in { animation: fade-in 0.3s ease-out; }
+    .animate-flip-in { animation: flip-in 0.4s ease-out; }
+    .animate-slide-up { animation: slide-up 0.3s ease-out; }
+    .animate-pulse-ring { animation: pulse-ring 1.5s infinite; }
+    .animate-spin-slow { animation: spin 1s linear infinite; }
+    .line-clamp-1 { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+    .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .lang-btn { transition: all 0.2s; }
+    .lang-btn:hover { transform: scale(1.05); }
+    .lang-btn.active { box-shadow: 0 0 0 2px #3b82f6; }
+    .bar-chart-bar { transition: height 0.6s ease-out, background-color 0.3s; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+    // ========== SVG Icons ==========
+    const BookOpen = ({size=24, className=""}) => <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>;
+    const Mic = ({size=24, className=""}) => <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>;
+    const Calendar = ({size=24, className=""}) => <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>;
+    const Volume2 = ({size=24, className=""}) => <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>;
+    const CheckCircle = ({size=24, className=""}) => <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>;
+    const Play = ({size=24, className=""}) => <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>;
+    const Search = ({size=24, className=""}) => <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>;
+    const PlusCircle = ({size=24, className=""}) => <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>;
+    const BarChart = ({size=24, className=""}) => <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" x2="12" y1="20" y2="10"/><line x1="18" x2="18" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="16"/></svg>;
+    const Settings = ({size=24, className=""}) => <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>;
+    const CloudIcon = ({size=24, className=""}) => <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>;
+    const Download = ({size=24, className=""}) => <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>;
+    const Upload = ({size=24, className=""}) => <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>;
+    const RefreshCw = ({size=24, className=""}) => <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>;
+    const Github = ({size=24, className=""}) => <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>;
+
+    // ========== Built-in Dictionary (100+ words) ==========
+    const BUILTIN_VOCAB = [
+      // === 日常基础 (A1) ===
+      { id: 'b1', es: 'Hola', en: 'Hello', zh: '你好', type: '日常', example: 'Hola, ¿cómo estás?', exampleEn: 'Hello, how are you?', exampleZh: '你好，最近怎么样？' },
+      { id: 'b2', es: 'Gracias', en: 'Thank you', zh: '谢谢', type: '日常', example: 'Muchas gracias por tu ayuda.', exampleEn: 'Thank you very much for your help.', exampleZh: '非常感谢你的帮助。' },
+      { id: 'b3', es: 'Buenos días', en: 'Good morning', zh: '早上好', type: '日常', example: 'Buenos días, ¿cómo amaneciste?', exampleEn: 'Good morning, how did you wake up?', exampleZh: '早上好，你起来怎么样？' },
+      { id: 'b4', es: 'Buenas tardes', en: 'Good afternoon', zh: '下午好', type: '日常', example: 'Buenas tardes, bienvenido.', exampleEn: 'Good afternoon, welcome.', exampleZh: '下午好，欢迎。' },
+      { id: 'b5', es: 'Buenas noches', en: 'Good evening / Good night', zh: '晚上好/晚安', type: '日常', example: 'Buenas noches, hasta mañana.', exampleEn: 'Good night, see you tomorrow.', exampleZh: '晚安，明天见。' },
+      { id: 'b6', es: 'Por favor', en: 'Please', zh: '请', type: '日常', example: 'Por favor, pásame el agua.', exampleEn: 'Please, pass me the water.', exampleZh: '请把水递给我。' },
+      { id: 'b7', es: 'Lo siento', en: "I'm sorry", zh: '对不起', type: '日常', example: 'Lo siento, no puedo ir hoy.', exampleEn: "I'm sorry, I can't go today.", exampleZh: '对不起，我今天不能去。' },
+      { id: 'b8', es: 'De nada', en: "You're welcome", zh: '不客气', type: '日常', example: 'De nada, es un placer ayudarte.', exampleEn: "You're welcome, it's a pleasure to help you.", exampleZh: '不客气，很高兴帮助你。' },
+      { id: 'b9', es: 'Sí', en: 'Yes', zh: '是', type: '日常', example: 'Sí, estoy de acuerdo.', exampleEn: 'Yes, I agree.', exampleZh: '是的，我同意。' },
+      { id: 'b10', es: 'No', en: 'No', zh: '不', type: '日常', example: 'No, gracias, no quiero más.', exampleEn: "No, thanks, I don't want more.", exampleZh: '不，谢谢，我不要了。' },
+      { id: 'b11', es: 'Adiós', en: 'Goodbye', zh: '再见', type: '日常', example: 'Adiós, cuídate mucho.', exampleEn: 'Goodbye, take care.', exampleZh: '再见，多保重。' },
+      { id: 'b12', es: 'Hasta luego', en: 'See you later', zh: '待会见', type: '日常', example: 'Hasta luego, nos vemos en clase.', exampleEn: 'See you later, we meet in class.', exampleZh: '待会见，课上见。' },
+      { id: 'b13', es: '¿Cómo estás?', en: 'How are you?', zh: '你好吗？', type: '日常', example: 'Hola, ¿cómo estás hoy?', exampleEn: 'Hello, how are you today?', exampleZh: '你好，你今天怎么样？' },
+      { id: 'b14', es: 'Bien', en: 'Good / Well', zh: '好', type: '日常', example: 'Estoy bien, gracias.', exampleEn: "I'm fine, thank you.", exampleZh: '我很好，谢谢。' },
+      { id: 'b15', es: 'Mal', en: 'Bad', zh: '坏/不好', type: '日常', example: 'Me siento mal hoy.', exampleEn: 'I feel bad today.', exampleZh: '我今天不舒服。' },
+      { id: 'b16', es: 'Agua', en: 'Water', zh: '水', type: '日常', example: '¿Me puedes dar un vaso de agua?', exampleEn: 'Can you give me a glass of water?', exampleZh: '你能给我一杯水吗？' },
+      { id: 'b17', es: 'Comida', en: 'Food', zh: '食物', type: '日常', example: 'La comida española es deliciosa.', exampleEn: 'Spanish food is delicious.', exampleZh: '西班牙食物很美味。' },
+      { id: 'b18', es: 'Casa', en: 'House / Home', zh: '房子/家', type: '日常', example: 'Voy a casa después del trabajo.', exampleEn: 'I go home after work.', exampleZh: '我下班后回家。' },
+      { id: 'b19', es: 'Amigo', en: 'Friend', zh: '朋友', type: '日常', example: 'Mi amigo vive en Madrid.', exampleEn: 'My friend lives in Madrid.', exampleZh: '我的朋友住在马德里。' },
+      { id: 'b20', es: 'Familia', en: 'Family', zh: '家人', type: '日常', example: 'Mi familia está en China.', exampleEn: 'My family is in China.', exampleZh: '我的家人在中国。' },
+      // === 动词 ===
+      { id: 'v1', es: 'Ser', en: 'To be (permanent)', zh: '是（永久性质）', type: '动词', example: 'Soy estudiante.', exampleEn: 'I am a student.', exampleZh: '我是学生。' },
+      { id: 'v2', es: 'Estar', en: 'To be (temporary/location)', zh: '是/在（临时状态）', type: '动词', example: 'Estoy en el laboratorio.', exampleEn: 'I am in the laboratory.', exampleZh: '我在实验室。' },
+      { id: 'v3', es: 'Tener', en: 'To have', zh: '有', type: '动词', example: 'Tengo una reunión a las tres.', exampleEn: 'I have a meeting at three.', exampleZh: '我三点有一个会议。' },
+      { id: 'v4', es: 'Hacer', en: 'To do / To make', zh: '做', type: '动词', example: '¿Qué haces este fin de semana?', exampleEn: 'What are you doing this weekend?', exampleZh: '你这个周末做什么？' },
+      { id: 'v5', es: 'Ir', en: 'To go', zh: '去', type: '动词', example: 'Voy a la universidad todos los días.', exampleEn: 'I go to the university every day.', exampleZh: '我每天去大学。' },
+      { id: 'v6', es: 'Poder', en: 'To be able to / Can', zh: '能/可以', type: '动词', example: '¿Puedo hacerte una pregunta?', exampleEn: 'Can I ask you a question?', exampleZh: '我能问你一个问题吗？' },
+      { id: 'v7', es: 'Querer', en: 'To want', zh: '想要', type: '动词', example: 'Quiero aprender español rápido.', exampleEn: 'I want to learn Spanish fast.', exampleZh: '我想快速学西班牙语。' },
+      { id: 'v8', es: 'Necesitar', en: 'To need', zh: '需要', type: '动词', example: 'Necesito más tiempo para estudiar.', exampleEn: 'I need more time to study.', exampleZh: '我需要更多时间学习。' },
+      { id: 'v9', es: 'Hablar', en: 'To speak', zh: '说话', type: '动词', example: '¿Hablas inglés?', exampleEn: 'Do you speak English?', exampleZh: '你会说英语吗？' },
+      { id: 'v10', es: 'Entender', en: 'To understand', zh: '理解', type: '动词', example: 'No entiendo esta palabra.', exampleEn: "I don't understand this word.", exampleZh: '我不理解这个词。' },
+      { id: 'v11', es: 'Escribir', en: 'To write', zh: '写', type: '动词', example: 'Voy a escribir un artículo.', exampleEn: 'I am going to write an article.', exampleZh: '我要写一篇文章。' },
+      { id: 'v12', es: 'Leer', en: 'To read', zh: '读', type: '动词', example: 'Leo artículos científicos cada día.', exampleEn: 'I read scientific articles every day.', exampleZh: '我每天读科学文章。' },
+      { id: 'v13', es: 'Comer', en: 'To eat', zh: '吃', type: '动词', example: '¿Dónde vamos a comer hoy?', exampleEn: 'Where are we going to eat today?', exampleZh: '我们今天去哪吃？' },
+      { id: 'v14', es: 'Vivir', en: 'To live', zh: '住/生活', type: '动词', example: 'Vivo cerca de la universidad.', exampleEn: 'I live near the university.', exampleZh: '我住在大学附近。' },
+      { id: 'v15', es: 'Trabajar', en: 'To work', zh: '工作', type: '动词', example: 'Trabajo en un laboratorio de investigación.', exampleEn: 'I work in a research laboratory.', exampleZh: '我在一个研究实验室工作。' },
+      { id: 'v16', es: 'Estudiar', en: 'To study', zh: '学习', type: '动词', example: 'Estudio neurociencia en España.', exampleEn: 'I study neuroscience in Spain.', exampleZh: '我在西班牙学习神经科学。' },
+      { id: 'v17', es: 'Saber', en: 'To know (facts)', zh: '知道', type: '动词', example: '¿Sabes dónde está la biblioteca?', exampleEn: 'Do you know where the library is?', exampleZh: '你知道图书馆在哪吗？' },
+      { id: 'v18', es: 'Conocer', en: 'To know (people/places)', zh: '认识', type: '动词', example: '¿Conoces a mi director de tesis?', exampleEn: 'Do you know my thesis supervisor?', exampleZh: '你认识我的导师吗？' },
+      { id: 'v19', es: 'Dar', en: 'To give', zh: '给', type: '动词', example: 'Te doy los resultados mañana.', exampleEn: 'I give you the results tomorrow.', exampleZh: '我明天给你结果。' },
+      { id: 'v20', es: 'Llegar', en: 'To arrive', zh: '到达', type: '动词', example: 'Llego al hospital a las ocho.', exampleEn: 'I arrive at the hospital at eight.', exampleZh: '我八点到医院。' },
+      // === 数字与时间 ===
+      { id: 'n1', es: 'Uno', en: 'One', zh: '一', type: '数字', example: 'Tengo un hijo.', exampleEn: 'I have one son.', exampleZh: '我有一个儿子。' },
+      { id: 'n2', es: 'Dos', en: 'Two', zh: '二', type: '数字', example: 'Necesito dos minutos.', exampleEn: 'I need two minutes.', exampleZh: '我需要两分钟。' },
+      { id: 'n3', es: 'Tres', en: 'Three', zh: '三', type: '数字', example: 'Hay tres pacientes hoy.', exampleEn: 'There are three patients today.', exampleZh: '今天有三个病人。' },
+      { id: 'n4', es: 'Diez', en: 'Ten', zh: '十', type: '数字', example: 'Faltan diez minutos para la clase.', exampleEn: 'Ten minutes until class.', exampleZh: '还有十分钟上课。' },
+      { id: 'n5', es: 'Cien', en: 'One hundred', zh: '一百', type: '数字', example: 'Hay cien estudiantes en el curso.', exampleEn: 'There are one hundred students in the course.', exampleZh: '课上有一百名学生。' },
+      { id: 't1', es: 'Hoy', en: 'Today', zh: '今天', type: '时间', example: 'Hoy tengo una clase de español.', exampleEn: 'Today I have a Spanish class.', exampleZh: '今天我有一节西语课。' },
+      { id: 't2', es: 'Mañana', en: 'Tomorrow / Morning', zh: '明天/早上', type: '时间', example: 'Mañana voy al hospital.', exampleEn: 'Tomorrow I go to the hospital.', exampleZh: '明天我去医院。' },
+      { id: 't3', es: 'Ayer', en: 'Yesterday', zh: '昨天', type: '时间', example: 'Ayer terminé el experimento.', exampleEn: 'Yesterday I finished the experiment.', exampleZh: '昨天我完成了实验。' },
+      { id: 't4', es: 'Semana', en: 'Week', zh: '周/星期', type: '时间', example: 'Esta semana estoy muy ocupado.', exampleEn: 'This week I am very busy.', exampleZh: '这周我很忙。' },
+      { id: 't5', es: 'Hora', en: 'Hour / Time', zh: '小时/时间', type: '时间', example: '¿Qué hora es?', exampleEn: 'What time is it?', exampleZh: '现在几点？' },
+      // === 大学与学术 ===
+      { id: 'a1', es: 'Universidad', en: 'University', zh: '大学', type: '学术', example: 'Estudio en la universidad.', exampleEn: 'I study at the university.', exampleZh: '我在大学学习。' },
+      { id: 'a2', es: 'Investigación', en: 'Research', zh: '研究', type: '学术', example: 'Mi investigación es sobre neurociencia.', exampleEn: 'My research is about neuroscience.', exampleZh: '我的研究是关于神经科学的。' },
+      { id: 'a3', es: 'Laboratorio', en: 'Laboratory', zh: '实验室', type: '学术', example: 'Paso mucho tiempo en el laboratorio.', exampleEn: 'I spend a lot of time in the laboratory.', exampleZh: '我在实验室待很长时间。' },
+      { id: 'a4', es: 'Experimento', en: 'Experiment', zh: '实验', type: '学术', example: 'El experimento duró tres horas.', exampleEn: 'The experiment lasted three hours.', exampleZh: '实验持续了三个小时。' },
+      { id: 'a5', es: 'Profesor', en: 'Professor', zh: '教授', type: '学术', example: 'El profesor explicó el tema claramente.', exampleEn: 'The professor explained the topic clearly.', exampleZh: '教授清楚地解释了这个主题。' },
+      { id: 'a6', es: 'Tesis', en: 'Thesis', zh: '论文', type: '学术', example: 'Estoy escribiendo mi tesis doctoral.', exampleEn: 'I am writing my doctoral thesis.', exampleZh: '我正在写我的博士论文。' },
+      { id: 'a7', es: 'Artículo', en: 'Article / Paper', zh: '文章/论文', type: '学术', example: 'Publiqué un artículo en una revista científica.', exampleEn: 'I published an article in a scientific journal.', exampleZh: '我在科学期刊上发表了一篇文章。' },
+      { id: 'a8', es: 'Datos', en: 'Data', zh: '数据', type: '学术', example: 'Necesito analizar los datos del estudio.', exampleEn: 'I need to analyze the study data.', exampleZh: '我需要分析研究数据。' },
+      { id: 'a9', es: 'Resultado', en: 'Result', zh: '结果', type: '学术', example: 'Los resultados son muy positivos.', exampleEn: 'The results are very positive.', exampleZh: '结果非常积极。' },
+      { id: 'a10', es: 'Método', en: 'Method', zh: '方法', type: '学术', example: 'Usamos un método cuantitativo.', exampleEn: 'We use a quantitative method.', exampleZh: '我们使用定量方法。' },
+      { id: 'a11', es: 'Hipótesis', en: 'Hypothesis', zh: '假设', type: '学术', example: 'Nuestra hipótesis fue confirmada.', exampleEn: 'Our hypothesis was confirmed.', exampleZh: '我们的假设得到了证实。' },
+      { id: 'a12', es: 'Muestra', en: 'Sample', zh: '样本', type: '学术', example: 'La muestra incluye treinta participantes.', exampleEn: 'The sample includes thirty participants.', exampleZh: '样本包含三十名参与者。' },
+      { id: 'a13', es: 'Beca', en: 'Scholarship', zh: '奖学金', type: '学术', example: 'Quiero solicitar una beca.', exampleEn: 'I want to apply for a scholarship.', exampleZh: '我想申请奖学金。' },
+      { id: 'a14', es: 'Congreso', en: 'Conference', zh: '学术会议', type: '学术', example: 'Voy a presentar en un congreso internacional.', exampleEn: 'I am going to present at an international conference.', exampleZh: '我要在国际会议上做报告。' },
+      // === 医学与神经康复 ===
+      { id: 'm1', es: 'Cerebro', en: 'Brain', zh: '大脑', type: '医学', example: 'El cerebro controla el sistema nervioso.', exampleEn: 'The brain controls the nervous system.', exampleZh: '大脑控制神经系统。' },
+      { id: 'm2', es: 'Paciente', en: 'Patient', zh: '病人', type: '医学', example: 'El paciente necesita rehabilitación intensiva.', exampleEn: 'The patient needs intensive rehabilitation.', exampleZh: '病人需要强化康复治疗。' },
+      { id: 'm3', es: 'Ictus', en: 'Stroke', zh: '中风/脑卒中', type: '神经康复', example: 'El ictus es una emergencia médica.', exampleEn: 'A stroke is a medical emergency.', exampleZh: '脑卒中是一种医疗急症。' },
+      { id: 'm4', es: 'Lesión de la médula espinal', en: 'Spinal cord injury', zh: '脊髓损伤', type: '神经康复', example: 'La terapia ayuda en la lesión de la médula espinal.', exampleEn: 'Therapy helps in spinal cord injury.', exampleZh: '物理治疗有助于脊髓损伤。' },
+      { id: 'm5', es: 'Neuroplasticidad', en: 'Neuroplasticity', zh: '神经可塑性', type: '神经科学', example: 'La neuroplasticidad permite al cerebro recuperarse.', exampleEn: 'Neuroplasticity allows the brain to recover.', exampleZh: '神经可塑性使大脑能够恢复。' },
+      { id: 'm6', es: 'Fisioterapia', en: 'Physical therapy', zh: '物理治疗', type: '医学', example: 'La fisioterapia mejora la movilidad.', exampleEn: 'Physical therapy improves mobility.', exampleZh: '物理治疗改善活动能力。' },
+      { id: 'm7', es: 'Terapia ocupacional', en: 'Occupational therapy', zh: '作业治疗', type: '医学', example: 'La terapia ocupacional ayuda en la vida diaria.', exampleEn: 'Occupational therapy helps in daily life.', exampleZh: '作业治疗有助于日常生活。' },
+      { id: 'm8', es: 'Afasia', en: 'Aphasia', zh: '失语症', type: '神经科学', example: 'El paciente con afasia tiene problemas para hablar.', exampleEn: 'The patient with aphasia has trouble speaking.', exampleZh: '患有失语症的病人说话有困难。' },
+      { id: 'm9', es: 'Marcha', en: 'Gait', zh: '步态', type: '临床评估', example: 'Analizamos el patrón de marcha del paciente.', exampleEn: "We analyze the patient's gait pattern.", exampleZh: '我们分析患者的步态模式。' },
+      { id: 'm10', es: 'Espasticidad', en: 'Spasticity', zh: '痉挛', type: '临床体征', example: 'Tratamos la espasticidad muscular.', exampleEn: 'We treat muscle spasticity.', exampleZh: '我们治疗肌肉痉挛。' },
+      { id: 'm11', es: 'Evaluación', en: 'Assessment', zh: '评估', type: '临床评估', example: 'Hacemos una evaluación clínica inicial.', exampleEn: 'We do an initial clinical assessment.', exampleZh: '我们进行初步的临床评估。' },
+      { id: 'm12', es: 'Rehabilitación', en: 'Rehabilitation', zh: '康复', type: '医学', example: 'La rehabilitación es un proceso largo.', exampleEn: 'Rehabilitation is a long process.', exampleZh: '康复是一个漫长的过程。' },
+      { id: 'm13', es: 'Diagnóstico', en: 'Diagnosis', zh: '诊断', type: '医学', example: 'El diagnóstico fue preciso.', exampleEn: 'The diagnosis was accurate.', exampleZh: '诊断是准确的。' },
+      { id: 'm14', es: 'Tratamiento', en: 'Treatment', zh: '治疗', type: '医学', example: 'El tratamiento incluye ejercicios diarios.', exampleEn: 'The treatment includes daily exercises.', exampleZh: '治疗包括日常锻炼。' },
+      { id: 'm15', es: 'Músculo', en: 'Muscle', zh: '肌肉', type: '医学', example: 'El músculo necesita fortalecerse.', exampleEn: 'The muscle needs to be strengthened.', exampleZh: '肌肉需要加强。' },
+      { id: 'm16', es: 'Nervio', en: 'Nerve', zh: '神经', type: '神经科学', example: 'El nervio transmite señales al cerebro.', exampleEn: 'The nerve transmits signals to the brain.', exampleZh: '神经向大脑传递信号。' },
+      { id: 'm17', es: 'Dolor', en: 'Pain', zh: '疼痛', type: '临床体征', example: '¿Dónde siente el dolor?', exampleEn: 'Where do you feel the pain?', exampleZh: '您哪里疼？' },
+      { id: 'm18', es: 'Movimiento', en: 'Movement', zh: '运动/动作', type: '临床评估', example: 'Evalúe el rango de movimiento.', exampleEn: 'Evaluate the range of movement.', exampleZh: '评估运动范围。' },
+      { id: 'm19', es: 'Equilibrio', en: 'Balance', zh: '平衡', type: '临床评估', example: 'El paciente tiene problemas de equilibrio.', exampleEn: 'The patient has balance problems.', exampleZh: '病人有平衡问题。' },
+      { id: 'm20', es: 'Fuerza', en: 'Strength', zh: '力量', type: '临床评估', example: 'Vamos a medir la fuerza muscular.', exampleEn: 'We are going to measure the muscle strength.', exampleZh: '我们来测量肌肉力量。' },
+      { id: 'm21', es: 'Brazo', en: 'Arm', zh: '手臂', type: '解剖', example: 'Levante el brazo derecho, por favor.', exampleEn: 'Raise your right arm, please.', exampleZh: '请抬起右臂。' },
+      { id: 'm22', es: 'Pierna', en: 'Leg', zh: '腿', type: '解剖', example: 'La pierna izquierda está más débil.', exampleEn: 'The left leg is weaker.', exampleZh: '左腿比较弱。' },
+      { id: 'm23', es: 'Mano', en: 'Hand', zh: '手', type: '解剖', example: 'No puede mover la mano.', exampleEn: "He can't move his hand.", exampleZh: '他不能移动他的手。' },
+      { id: 'm24', es: 'Cabeza', en: 'Head', zh: '头', type: '解剖', example: 'Me duele la cabeza.', exampleEn: 'My head hurts.', exampleZh: '我头疼。' },
+      { id: 'm25', es: 'Espalda', en: 'Back', zh: '背/后背', type: '解剖', example: 'Tiene dolor en la espalda.', exampleEn: 'He has pain in the back.', exampleZh: '他背部疼痛。' },
+      { id: 'm26', es: 'Corazón', en: 'Heart', zh: '心脏', type: '医学', example: 'El corazón late setenta veces por minuto.', exampleEn: 'The heart beats seventy times per minute.', exampleZh: '心脏每分钟跳动七十次。' },
+      { id: 'm27', es: 'Sangre', en: 'Blood', zh: '血液', type: '医学', example: 'Necesitamos una muestra de sangre.', exampleEn: 'We need a blood sample.', exampleZh: '我们需要一个血液样本。' },
+      { id: 'm28', es: 'Medicamento', en: 'Medication', zh: '药物', type: '医学', example: 'El paciente toma tres medicamentos al día.', exampleEn: 'The patient takes three medications a day.', exampleZh: '病人每天服用三种药物。' },
+      { id: 'm29', es: 'Hospital', en: 'Hospital', zh: '医院', type: '医学', example: 'Trabajo en el hospital universitario.', exampleEn: 'I work at the university hospital.', exampleZh: '我在大学医院工作。' },
+      { id: 'm30', es: 'Cirugía', en: 'Surgery', zh: '手术', type: '医学', example: 'La cirugía fue exitosa.', exampleEn: 'The surgery was successful.', exampleZh: '手术很成功。' },
+      { id: 'm31', es: 'Electroencefalograma', en: 'Electroencephalogram (EEG)', zh: '脑电图', type: '神经科学', example: 'Registramos un electroencefalograma del paciente.', exampleEn: "We recorded the patient's EEG.", exampleZh: '我们记录了病人的脑电图。' },
+      { id: 'm32', es: 'Resonancia magnética', en: 'MRI', zh: '核磁共振', type: '神经科学', example: 'La resonancia magnética muestra la lesión cerebral.', exampleEn: 'The MRI shows the brain lesion.', exampleZh: '核磁共振显示了脑损伤。' },
+      // === 生活场景 (马德里) ===
+      { id: 'l1', es: 'Metro', en: 'Metro / Subway', zh: '地铁', type: '生活', example: 'Voy en metro a la universidad.', exampleEn: 'I take the metro to the university.', exampleZh: '我坐地铁去大学。' },
+      { id: 'l2', es: 'Supermercado', en: 'Supermarket', zh: '超市', type: '生活', example: 'Voy al supermercado después de clase.', exampleEn: 'I go to the supermarket after class.', exampleZh: '下课后我去超市。' },
+      { id: 'l3', es: 'Alquiler', en: 'Rent', zh: '房租', type: '生活', example: 'El alquiler en Madrid es caro.', exampleEn: 'Rent in Madrid is expensive.', exampleZh: '马德里的房租很贵。' },
+      { id: 'l4', es: 'Calle', en: 'Street', zh: '街道', type: '生活', example: '¿En qué calle vives?', exampleEn: 'What street do you live on?', exampleZh: '你住在哪条街？' },
+      { id: 'l5', es: 'Banco', en: 'Bank', zh: '银行', type: '生活', example: 'Necesito abrir una cuenta en el banco.', exampleEn: 'I need to open a bank account.', exampleZh: '我需要在银行开一个账户。' },
+      { id: 'l6', es: 'Farmacia', en: 'Pharmacy', zh: '药房', type: '生活', example: '¿Hay una farmacia cerca de aquí?', exampleEn: 'Is there a pharmacy near here?', exampleZh: '这附近有药房吗？' },
+      { id: 'l7', es: 'Restaurante', en: 'Restaurant', zh: '餐馆', type: '生活', example: 'Cenamos en un restaurante español.', exampleEn: 'We have dinner at a Spanish restaurant.', exampleZh: '我们在一家西班牙餐馆吃晚饭。' },
+      { id: 'l8', es: 'Tarjeta', en: 'Card', zh: '卡', type: '生活', example: '¿Puedo pagar con tarjeta?', exampleEn: 'Can I pay by card?', exampleZh: '我能刷卡吗？' },
+      { id: 'l9', es: 'Pasaporte', en: 'Passport', zh: '护照', type: '生活', example: 'Necesito mi pasaporte para el trámite.', exampleEn: 'I need my passport for the procedure.', exampleZh: '我办手续需要护照。' },
+      { id: 'l10', es: 'Permiso de residencia', en: 'Residence permit', zh: '居留许可', type: '生活', example: 'Estoy tramitando el permiso de residencia.', exampleEn: 'I am processing the residence permit.', exampleZh: '我正在办理居留许可。' },
+      { id: 'l11', es: 'Cita', en: 'Appointment', zh: '预约', type: '生活', example: 'Tengo una cita en la oficina de extranjería.', exampleEn: 'I have an appointment at the immigration office.', exampleZh: '我在移民局有一个预约。' },
+      { id: 'l12', es: 'Teléfono', en: 'Phone', zh: '电话', type: '生活', example: '¿Cuál es tu número de teléfono?', exampleEn: 'What is your phone number?', exampleZh: '你的电话号码是多少？' },
+      // === 形容词 ===
+      { id: 'j1', es: 'Grande', en: 'Big / Large', zh: '大的', type: '形容词', example: 'Madrid es una ciudad muy grande.', exampleEn: 'Madrid is a very big city.', exampleZh: '马德里是一个很大的城市。' },
+      { id: 'j2', es: 'Pequeño', en: 'Small', zh: '小的', type: '形容词', example: 'Mi apartamento es pequeño pero cómodo.', exampleEn: 'My apartment is small but comfortable.', exampleZh: '我的公寓很小但很舒适。' },
+      { id: 'j3', es: 'Importante', en: 'Important', zh: '重要的', type: '形容词', example: 'Este estudio es muy importante.', exampleEn: 'This study is very important.', exampleZh: '这项研究非常重要。' },
+      { id: 'j4', es: 'Difícil', en: 'Difficult', zh: '困难的', type: '形容词', example: 'El español es difícil pero interesante.', exampleEn: 'Spanish is difficult but interesting.', exampleZh: '西班牙语很难但很有趣。' },
+      { id: 'j5', es: 'Fácil', en: 'Easy', zh: '简单的', type: '形容词', example: 'Este ejercicio es fácil.', exampleEn: 'This exercise is easy.', exampleZh: '这个练习很简单。' },
+      { id: 'j6', es: 'Nuevo', en: 'New', zh: '新的', type: '形容词', example: 'Tengo un ordenador nuevo.', exampleEn: 'I have a new computer.', exampleZh: '我有一台新电脑。' },
+      { id: 'j7', es: 'Bueno', en: 'Good', zh: '好的', type: '形容词', example: 'Es un buen resultado.', exampleEn: 'It is a good result.', exampleZh: '这是一个好结果。' },
+      { id: 'j8', es: 'Malo', en: 'Bad', zh: '坏的', type: '形容词', example: 'Hoy hace mal tiempo.', exampleEn: 'Today the weather is bad.', exampleZh: '今天天气不好。' },
+      // === 常用短语 ===
+      { id: 'p1', es: 'No entiendo', en: "I don't understand", zh: '我不懂', type: '短语', example: 'Lo siento, no entiendo. ¿Puede repetir?', exampleEn: "I'm sorry, I don't understand. Can you repeat?", exampleZh: '对不起，我不懂。你能重复一下吗？' },
+      { id: 'p2', es: 'Más despacio, por favor', en: 'Slower, please', zh: '请慢一点', type: '短语', example: '¿Puede hablar más despacio, por favor?', exampleEn: 'Can you speak slower, please?', exampleZh: '你能说慢一点吗？' },
+      { id: 'p3', es: '¿Cómo se dice...?', en: 'How do you say...?', zh: '……怎么说？', type: '短语', example: '¿Cómo se dice "thank you" en español?', exampleEn: 'How do you say "thank you" in Spanish?', exampleZh: '"thank you"用西班牙语怎么说？' },
+      { id: 'p4', es: '¿Qué significa...?', en: 'What does ... mean?', zh: '……是什么意思？', type: '短语', example: '¿Qué significa "neuroplasticidad"?', exampleEn: 'What does "neuroplasticity" mean?', exampleZh: '"neuroplasticidad"是什么意思？' },
+      { id: 'p5', es: 'Me gustaría', en: 'I would like', zh: '我想要', type: '短语', example: 'Me gustaría un café, por favor.', exampleEn: 'I would like a coffee, please.', exampleZh: '我想要一杯咖啡。' },
+      { id: 'p6', es: '¿Dónde está...?', en: 'Where is...?', zh: '……在哪里？', type: '短语', example: '¿Dónde está el baño?', exampleEn: 'Where is the bathroom?', exampleZh: '洗手间在哪里？' },
+      { id: 'p7', es: '¿Cuánto cuesta?', en: 'How much does it cost?', zh: '多少钱？', type: '短语', example: '¿Cuánto cuesta este libro?', exampleEn: 'How much does this book cost?', exampleZh: '这本书多少钱？' },
+      { id: 'p8', es: 'Tengo que irme', en: 'I have to go', zh: '我得走了', type: '短语', example: 'Lo siento, tengo que irme. Tengo clase.', exampleEn: 'Sorry, I have to go. I have class.', exampleZh: '抱歉，我得走了。我有课。' },
+    ];
+
+    const BUILTIN_SENTENCES = [
+      // === 自我介绍与校园 ===
+      { id: 's1', text: 'Hola, estoy aprendiendo español.', en: 'Hello, I am learning Spanish.', zh: '你好，我正在学习西班牙语。' },
+      { id: 's2', text: 'Me interesa la neurorehabilitación.', en: 'I am interested in neurorehabilitation.', zh: '我对神经康复感兴趣。' },
+      { id: 's3', text: 'Vengo de China y estudio español.', en: 'I come from China and study Spanish.', zh: '我来自中国，正在学习西班牙语。' },
+      { id: 's4', text: 'El profesor explica la lección.', en: 'The teacher explains the lesson.', zh: '老师讲解课程。' },
+      { id: 's5', text: 'Estoy investigando la neuroplasticidad después del ictus.', en: 'I am researching neuroplasticity after stroke.', zh: '我在研究脑卒中后的神经可塑性。' },
+      // === 临床场景 ===
+      { id: 's6', text: 'Vamos a evaluar el rango de movimiento hoy.', en: 'We are going to evaluate the range of motion today.', zh: '我们今天将评估关节活动度。' },
+      { id: 's7', text: 'Por favor, levante su brazo izquierdo lentamente.', en: 'Please, raise your left arm slowly.', zh: '请慢慢抬起您的左臂。' },
+      { id: 's8', text: '¿Puede caminar hasta la puerta y volver?', en: 'Can you walk to the door and come back?', zh: '您能走到门口再走回来吗？' },
+      { id: 's9', text: 'Voy a medir su fuerza muscular en ambas piernas.', en: 'I am going to measure your muscle strength in both legs.', zh: '我来测量您双腿的肌肉力量。' },
+      { id: 's10', text: 'El paciente presenta una hemiparesia del lado derecho.', en: 'The patient presents right-sided hemiparesis.', zh: '患者表现为右侧偏瘫。' },
+      { id: 's11', text: '¿Siente dolor cuando mueve el hombro?', en: 'Do you feel pain when you move your shoulder?', zh: '您活动肩膀的时候感到疼痛吗？' },
+      // === 学术讨论 ===
+      { id: 's12', text: 'La plasticidad cerebral es clave en la recuperación.', en: 'Brain plasticity is key in recovery.', zh: '大脑可塑性是康复的关键。' },
+      { id: 's13', text: 'Los resultados del experimento confirman nuestra hipótesis.', en: 'The experiment results confirm our hypothesis.', zh: '实验结果证实了我们的假设。' },
+      { id: 's14', text: 'Necesitamos más datos para sacar conclusiones.', en: 'We need more data to draw conclusions.', zh: '我们需要更多数据才能得出结论。' },
+      { id: 's15', text: 'Estoy preparando una presentación para el congreso.', en: 'I am preparing a presentation for the conference.', zh: '我在为学术会议准备一个报告。' },
+      // === 日常生活 ===
+      { id: 's16', text: '¿Dónde está la estación de metro más cercana?', en: 'Where is the nearest metro station?', zh: '最近的地铁站在哪里？' },
+      { id: 's17', text: 'Me gustaría un café con leche, por favor.', en: 'I would like a coffee with milk, please.', zh: '我想要一杯拿铁咖啡。' },
+      { id: 's18', text: 'Necesito renovar mi permiso de residencia.', en: 'I need to renew my residence permit.', zh: '我需要续签我的居留许可。' },
+      { id: 's19', text: '¿Puede hablar más despacio? Estoy aprendiendo español.', en: 'Can you speak more slowly? I am learning Spanish.', zh: '您能说慢一点吗？我在学习西语。' },
+      { id: 's20', text: 'El autobús llega en cinco minutos.', en: 'The bus arrives in five minutes.', zh: '公交车五分钟后到。' },
+      { id: 's21', text: '¿Cuánto cuesta el alquiler de este apartamento?', en: 'How much is the rent for this apartment?', zh: '这间公寓的房租是多少？' },
+      { id: 's22', text: 'Tengo una cita con el médico a las diez.', en: 'I have a doctor appointment at ten.', zh: '我十点有一个医生预约。' },
+    ];
+
+    // ========== TTS Engine (Fixed) ==========
+    const TTS = (() => {
+      let voices = [];
+      function loadVoices() {
+        if (!window.speechSynthesis) return;
+        voices = window.speechSynthesis.getVoices();
+        console.log('[TTS] voices loaded:', voices.length);
+      }
+      if (window.speechSynthesis) {
+        loadVoices();
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+        // Chrome 有时需要多次触发才能加载完
+        setTimeout(loadVoices, 100);
+        setTimeout(loadVoices, 500);
+        setTimeout(loadVoices, 1500);
+      }
+      return {
+        isAvailable() { return !!window.speechSynthesis; },
+        isReady() { return voices.length > 0 || (window.speechSynthesis && window.speechSynthesis.getVoices().length > 0); },
+        speak(text, lang = 'es-ES', rate = 1.0) {
+          if (!window.speechSynthesis) { console.warn('[TTS] speechSynthesis not available'); return false; }
+          // 重新获取最新 voices
+          voices = window.speechSynthesis.getVoices();
+          console.log('[TTS] speak called, text:', text, 'lang:', lang, 'voices:', voices.length);
+          // 先取消之前的，然后延迟发音
+          window.speechSynthesis.cancel();
+          setTimeout(() => {
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = lang;
+            u.rate = rate;
+            // 选择最佳语音
+            const langPrefix = lang.slice(0, 2);
+            const exact = voices.find(v => v.lang === lang);
+            const prefix = voices.find(v => v.lang.startsWith(langPrefix));
+            if (exact) u.voice = exact;
+            else if (prefix) u.voice = prefix;
+            u.onstart = () => console.log('[TTS] speaking started');
+            u.onerror = (e) => console.error('[TTS] error:', e.error);
+            u.onend = () => console.log('[TTS] speaking ended');
+            window.speechSynthesis.speak(u);
+            // Chrome bug: 长文本会卡住，每 10 秒需要 resume
+            const resumeTimer = setInterval(() => {
+              if (!window.speechSynthesis.speaking) { clearInterval(resumeTimer); return; }
+              window.speechSynthesis.pause();
+              window.speechSynthesis.resume();
+            }, 10000);
+            u.onend = () => { clearInterval(resumeTimer); console.log('[TTS] ended'); };
+          }, 150);
+          return true;
+        }
+      };
+    })();
+
+    // ========== Local Data Manager (collect all localStorage data) ==========
+    const DataManager = {
+      KEYS: ['srs_vocab_data', 'srs_settings', 'srs_stats', 'srs_notes', 'srs_sentences'],
+
+      exportAll() {
+        const data = {};
+        this.KEYS.forEach(k => {
+          const raw = localStorage.getItem(k);
+          if (raw) data[k] = JSON.parse(raw);
+        });
+        data._exportTime = Date.now();
+        return data;
+      },
+
+      importAll(data) {
+        this.KEYS.forEach(k => {
+          if (data[k] !== undefined) {
+            localStorage.setItem(k, JSON.stringify(data[k]));
+          }
+        });
+      },
+
+      downloadAsFile() {
+        const data = this.exportAll();
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `spanish-helper-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      },
+
+      async uploadFromFile() {
+        return new Promise((resolve, reject) => {
+          const input = document.createElement('input');
+          input.type = 'file';
+          input.accept = '.json';
+          input.onchange = async (e) => {
+            try {
+              const file = e.target.files[0];
+              if (!file) { reject(new Error('未选择文件')); return; }
+              const text = await file.text();
+              const data = JSON.parse(text);
+              if (!data.srs_vocab_data && !data.data) {
+                reject(new Error('文件格式不正确，请选择正确的备份文件'));
+                return;
+              }
+              // Support both direct format and gist wrapper format
+              if (data.data) {
+                this.importAll(data.data);
+              } else {
+                this.importAll(data);
+              }
+              resolve(true);
+            } catch (err) {
+              reject(err);
+            }
+          };
+          input.click();
+        });
+      }
+    };
+
+    // ========== SRS Engine (SM-2 Variant) ==========
+    const SRS = (() => {
+      const STORAGE_KEY = 'srs_vocab_data';
+      const SETTINGS_KEY = 'srs_settings';
+      const STATS_KEY = 'srs_stats';
+      const NOTES_KEY = 'srs_notes';
+      const defaultSettings = { dailyNewLimit: 10 };
+
+      function getSettings() {
+        try { const r = localStorage.getItem(SETTINGS_KEY); return r ? { ...defaultSettings, ...JSON.parse(r) } : { ...defaultSettings }; }
+        catch { return { ...defaultSettings }; }
+      }
+      function saveSettings(s) { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); }
+      function getStats() { try { const r = localStorage.getItem(STATS_KEY); return r ? JSON.parse(r) : {}; } catch { return {}; } }
+      function saveStats(s) { localStorage.setItem(STATS_KEY, JSON.stringify(s)); }
+      function getNotes() { try { const r = localStorage.getItem(NOTES_KEY); return r ? JSON.parse(r) : {}; } catch { return {}; } }
+      function saveNotes(n) { localStorage.setItem(NOTES_KEY, JSON.stringify(n)); }
+
+      function initWord(baseWord) {
+        return { ...baseWord, interval: 0, easeFactor: 2.5, repetitions: 0, dueDate: 0, lastReview: null, status: 'new' };
+      }
+
+      function loadAllWords(builtinVocab) {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const stored = JSON.parse(raw);
+            const storedMap = {};
+            stored.forEach(w => storedMap[w.id] = w);
+            builtinVocab.forEach(bw => {
+              if (!storedMap[bw.id]) storedMap[bw.id] = initWord(bw);
+              else storedMap[bw.id] = { ...storedMap[bw.id], es: bw.es, en: bw.en, zh: bw.zh, type: bw.type, example: bw.example, exampleEn: bw.exampleEn, exampleZh: bw.exampleZh };
+            });
+            return Object.values(storedMap);
+          }
+        } catch {}
+        return builtinVocab.map(w => initWord(w));
+      }
+
+      function saveAllWords(words) { localStorage.setItem(STORAGE_KEY, JSON.stringify(words)); }
+
+      function processReview(word, quality) {
+        const now = Date.now();
+        let { interval, easeFactor, repetitions, status } = word;
+        const minuteMs = 60 * 1000;
+        switch (quality) {
+          case 'again':
+            repetitions = 0; interval = 1; easeFactor = Math.max(1.3, easeFactor * 0.85); status = 'learning'; break;
+          case 'hard':
+            easeFactor = Math.max(1.3, easeFactor * 0.85);
+            if (status === 'new' || status === 'learning') {
+              if (interval <= 1) interval = 5; else if (interval <= 5) interval = 15; else interval = Math.round(interval * 1.2);
+              status = 'learning';
+            } else { interval = Math.max(1, Math.round(interval * 1.2)); status = 'review'; }
+            repetitions = Math.max(0, repetitions); break;
+          case 'good':
+            repetitions += 1;
+            if (status === 'new' || status === 'learning') {
+              if (repetitions >= 2) { interval = 1440; status = 'review'; } else { interval = 10; status = 'learning'; }
+            } else {
+              interval = interval === 0 ? 1440 : Math.round(interval * easeFactor);
+              status = repetitions >= 5 ? 'mastered' : 'review';
+            } break;
+          case 'easy':
+            repetitions += 1; easeFactor = Math.min(3.0, easeFactor * 1.3);
+            if (status === 'new' || status === 'learning') { interval = 4 * 1440; status = 'review'; }
+            else { interval = interval === 0 ? 1440 : Math.round(interval * easeFactor * 1.5); status = repetitions >= 3 ? 'mastered' : 'review'; }
+            break;
+        }
+        return { ...word, interval, easeFactor, repetitions, status, dueDate: now + interval * minuteMs, lastReview: now };
+      }
+
+      function getDueWords(words) { const now = Date.now(); return words.filter(w => w.status !== 'new' && w.dueDate <= now).sort((a, b) => a.dueDate - b.dueDate); }
+      function getNewWords(words) { return words.filter(w => w.status === 'new'); }
+      function getTodayNewCount(stats) { const t = new Date().toDateString(); return (stats[t] && stats[t].newLearned) || 0; }
+      function recordNewLearned(stats) { const t = new Date().toDateString(); if (!stats[t]) stats[t] = { newLearned: 0, reviewed: 0 }; stats[t].newLearned += 1; return stats; }
+      function recordReview(stats) { const t = new Date().toDateString(); if (!stats[t]) stats[t] = { newLearned: 0, reviewed: 0 }; stats[t].reviewed += 1; return stats; }
+      function predictLoad(words) {
+        const now = Date.now(); const dayMs = 86400000; const load = [];
+        for (let i = 0; i < 7; i++) {
+          const dayEnd = now + (i + 1) * dayMs;
+          const dayStart = now + i * dayMs;
+          load.push(words.filter(w => w.status !== 'new' && w.dueDate > (i === 0 ? 0 : dayStart) && w.dueDate <= dayEnd).length);
+        }
+        load[0] = words.filter(w => w.status !== 'new' && w.dueDate <= now + dayMs).length;
+        return load;
+      }
+      return { getSettings, saveSettings, getStats, saveStats, getNotes, saveNotes, initWord, loadAllWords, saveAllWords, processReview, getDueWords, getNewWords, getTodayNewCount, recordNewLearned, recordReview, predictLoad };
+    })();
+
+    // ========== Speak Button Component ==========
+    function SpeakButton({ esText, enText, size = 'normal' }) {
+      const [lang, setLang] = useState('es');
+      const [ttsStatus, setTtsStatus] = useState('ready');
+      const btnSize = size === 'small' ? 'p-1.5' : 'p-2.5';
+      const iconSize = size === 'small' ? 16 : 20;
+      const handleSpeak = (e) => {
+        e.stopPropagation();
+        if (!TTS.isAvailable()) { setTtsStatus('unavailable'); return; }
+        TTS.speak(lang === 'es' ? esText : (enText || esText), lang === 'es' ? 'es-ES' : 'en-US');
+        setTtsStatus('speaking'); setTimeout(() => setTtsStatus('ready'), 2000);
+      };
+      const toggleLang = (e) => { e.stopPropagation(); setLang(p => p === 'es' ? 'en' : 'es'); };
+      return (
+        <div className="inline-flex items-center gap-1 rounded-full bg-gray-100 p-0.5" onClick={e => e.stopPropagation()}>
+          <button onClick={toggleLang} className={`lang-btn text-xs font-bold px-2 py-1 rounded-full transition ${lang === 'es' ? 'bg-orange-500 text-white' : 'bg-white text-gray-500 hover:bg-gray-200'}`}>ES</button>
+          <button onClick={toggleLang} className={`lang-btn text-xs font-bold px-2 py-1 rounded-full transition ${lang === 'en' ? 'bg-blue-500 text-white' : 'bg-white text-gray-500 hover:bg-gray-200'}`}>EN</button>
+          <button onClick={handleSpeak} className={`${btnSize} ${ttsStatus === 'unavailable' ? 'bg-gray-400' : 'bg-blue-600 hover:bg-blue-700'} text-white rounded-full transition transform hover:scale-105`}><Volume2 size={iconSize} /></button>
+        </div>
+      );
+    }
+
+    // ========== Sync Panel Component ==========
+    function SyncPanel({ onDataImported }) {
+      const [syncStatus, setSyncStatus] = useState('idle');
+      const [syncMsg, setSyncMsg] = useState('');
+
+      const doFileExport = () => {
+        DataManager.downloadAsFile();
+        setSyncStatus('success'); setSyncMsg('文件已下载到本地');
+      };
+
+      const doFileImport = async () => {
+        try {
+          await DataManager.uploadFromFile();
+          setSyncStatus('success'); setSyncMsg('导入成功！请刷新页面以加载新数据。');
+          if (onDataImported) onDataImported();
+        } catch (err) { setSyncStatus('error'); setSyncMsg(err.message); }
+      };
+
+      const doVocabImport = async () => {
+        try {
+          const input = document.createElement('input');
+          input.type = 'file';
+          input.accept = '.json';
+          input.onchange = async (e) => {
+            try {
+              const file = e.target.files[0];
+              if (!file) return;
+              const text = await file.text();
+              const vocabArray = JSON.parse(text);
+              if (!Array.isArray(vocabArray) || !vocabArray[0]?.es) {
+                setSyncMsg('格式错误：需要词汇 JSON 数组，每个对象需包含 es/en/zh 字段');
+                setSyncStatus('error');
+                return;
+              }
+              // Merge with existing SRS data: keep existing progress, add new words
+              const existing = JSON.parse(localStorage.getItem('srs_vocab_data') || '[]');
+              const existingMap = {};
+              existing.forEach(w => existingMap[w.id] = w);
+              let added = 0;
+              vocabArray.forEach(w => {
+                if (!existingMap[w.id]) {
+                  existingMap[w.id] = { ...w, interval: 0, easeFactor: 2.5, repetitions: 0, dueDate: 0, lastReview: null, status: 'new' };
+                  added++;
+                }
+              });
+              localStorage.setItem('srs_vocab_data', JSON.stringify(Object.values(existingMap)));
+              setSyncStatus('success');
+              setSyncMsg(`导入成功！新增 ${added} 个词汇（已有词汇的学习进度不受影响）。共 ${Object.keys(existingMap).length} 个词汇。刷新页面后生效。`);
+              if (onDataImported) onDataImported();
+            } catch (err) { setSyncStatus('error'); setSyncMsg('导入失败：' + err.message); }
+          };
+          input.click();
+        } catch (err) { setSyncStatus('error'); setSyncMsg(err.message); }
+      };
+
+      return (
+        <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 space-y-5 animate-fade-in">
+          <h3 className="font-bold text-gray-800 text-lg flex items-center gap-2"><CloudIcon size={20} className="text-blue-500" /> 数据同步</h3>
+
+          {/* Status Message */}
+          {syncMsg && (
+            <div className={`p-3 rounded-lg text-sm font-medium ${
+              syncStatus === 'success' ? 'bg-green-50 text-green-700 border border-green-200' :
+              syncStatus === 'error' ? 'bg-red-50 text-red-700 border border-red-200' :
+              syncStatus === 'syncing' ? 'bg-blue-50 text-blue-700 border border-blue-200' : ''
+            }`}>
+              {syncStatus === 'syncing' && <span className="inline-block animate-spin-slow mr-2">&#9696;</span>}
+              {syncMsg}
+            </div>
+          )}
+
+          <p className="text-sm text-gray-600">公开展示版仅支持本地备份和恢复，不启用云同步。</p>
+
+          {/* Manual Import/Export Section */}
+          <div className="border border-gray-200 rounded-xl p-4 space-y-3">
+            <div className="flex items-center gap-2 mb-1">
+              <Download size={18} className="text-gray-600" />
+              <span className="font-bold text-gray-700">手动导入/导出</span>
+            </div>
+            <p className="text-sm text-gray-500">通过 JSON 文件手动备份和恢复数据，无需网络连接。</p>
+            <div className="grid grid-cols-2 gap-3">
+              <button onClick={doFileExport}
+                className="flex items-center justify-center gap-2 py-3 bg-gray-700 text-white rounded-lg font-bold text-sm hover:bg-gray-800 transition">
+                <Download size={16} /> 导出备份文件
+              </button>
+              <button onClick={doFileImport}
+                className="flex items-center justify-center gap-2 py-3 bg-white text-gray-700 border-2 border-gray-300 rounded-lg font-bold text-sm hover:bg-gray-50 transition">
+                <Upload size={16} /> 导入备份文件
+              </button>
+            </div>
+          </div>
+
+          {/* External Vocab Import Section */}
+          <div className="border border-blue-200 rounded-xl p-4 space-y-3 bg-blue-50">
+            <div className="flex items-center gap-2 mb-1">
+              <BookOpen size={18} className="text-blue-600" />
+              <span className="font-bold text-gray-700">导入外部词库</span>
+            </div>
+            <p className="text-sm text-gray-600">
+              从 JSON 文件导入大量词汇（支持 A1-C1 全级别）。新词汇会自动合并，已有词汇的学习进度不受影响。
+            </p>
+            <button onClick={doVocabImport}
+              className="w-full flex items-center justify-center gap-2 py-3 bg-blue-600 text-white rounded-lg font-bold text-sm hover:bg-blue-700 transition">
+              <Upload size={16} /> 选择词库 JSON 文件
+            </button>
+
+          </div>
+        </div>
+      );
+    }
+
+    // ========== MAIN APP ==========
+    function SpanishHelper() {
+      const [activeTab, setActiveTab] = useState('srs');
+      const [ttsReady, setTtsReady] = useState(false);
+      const [refreshKey, setRefreshKey] = useState(0);
+
+      useEffect(() => {
+        const checkTTS = () => { if (TTS.isReady()) { setTtsReady(true); return; } setTimeout(checkTTS, 200); };
+        checkTTS();
+      }, []);
+
+
+
+      return (
+        <div className="min-h-screen bg-gray-50 font-sans text-gray-800">
+          <header className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-4 md:p-6 shadow-md">
+            <div className="max-w-4xl mx-auto flex flex-col md:flex-row md:justify-between md:items-center gap-3">
+              <div>
+                <h1 className="text-2xl font-bold flex items-center gap-2">🇪🇸 Asistente de Español</h1>
+                <p className="text-blue-100 text-sm mt-1">Spanish Learning | 间隔重复记忆系统</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium ${ttsReady ? 'bg-green-500/20 text-green-100' : 'bg-yellow-500/20 text-yellow-100'}`}>
+                  <Volume2 size={14} /> {ttsReady ? '发音就绪' : '加载中...'}
+                </div>
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-white/10 text-blue-100"><CloudIcon size={14} /> 本地存储</div>
+              </div>
+            </div>
+          </header>
+
+          <nav className="bg-white shadow-sm sticky top-0 z-10">
+            <div className="max-w-4xl mx-auto flex">
+              {[
+                { key: 'plan', icon: <Calendar size={18}/>, label: '学习规划', shortLabel: '规划' },
+                { key: 'srs', icon: <BookOpen size={18}/>, label: '背单词', shortLabel: '背词' },
+                { key: 'shadowing', icon: <Mic size={18}/>, label: '跟读特训', shortLabel: '跟读' },
+                { key: 'sync', icon: <CloudIcon size={18}/>, label: '数据同步', shortLabel: '同步' },
+              ].map(tab => (
+                <button key={tab.key} onClick={() => setActiveTab(tab.key)}
+                  className={`flex-1 py-4 flex justify-center items-center gap-2 font-medium transition-colors text-sm md:text-base ${activeTab === tab.key ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500 hover:text-blue-500'}`}
+                >{tab.icon} <span className="hidden sm:inline">{tab.label}</span><span className="sm:hidden">{tab.shortLabel}</span></button>
+              ))}
+            </div>
+          </nav>
+
+          <main className="max-w-4xl mx-auto p-4 md:p-6 mt-2">
+            {activeTab === 'plan' && <PlanView />}
+            {activeTab === 'srs' && <SRSView key={refreshKey} />}
+            {activeTab === 'shadowing' && <ShadowingView key={refreshKey} />}
+            {activeTab === 'sync' && <SyncPanel onDataImported={() => setRefreshKey(k => k + 1)} />}
+          </main>
+        </div>
+      );
+    }
+
+    // ========== TAB 1: Study Plan ==========
+    function PlanView() {
+      const phases = [
+        { title: "第一阶段：基础发音", status: "current", tasks: ["掌握字母表与发音规则", "学习基础问候语、数字", "每日跟读"] },
+        { title: "第二阶段：日常交流 (A1–A2)", status: "upcoming", tasks: ["积累日常词汇", "学习基础语法", "练习简单对话"] },
+        { title: "第三阶段：进阶表达 (B1–B2)", status: "upcoming", tasks: ["阅读和听力练习", "学术与医学词汇", "口语表达练习"] }
+      ];
+      return (
+        <div className="space-y-6 animate-fade-in">
+          <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+            <h2 className="text-xl font-bold mb-4 flex items-center gap-2 text-gray-800"><CheckCircle className="text-green-500" /> 西语学习里程碑</h2>
+            <div className="space-y-6 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-slate-300 before:to-transparent">
+              {phases.map((phase, idx) => (
+                <div key={idx} className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
+                  <div className={`flex items-center justify-center w-10 h-10 rounded-full border border-white shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10 ${phase.status === 'completed' ? 'bg-green-100 text-green-600' : phase.status === 'current' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-500'}`}>{idx + 1}</div>
+                  <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] bg-white p-4 rounded border border-slate-200 shadow-sm">
+                    <h3 className="font-bold text-gray-800">{phase.title}</h3>
+                    {phase.desc && <p className="text-sm text-blue-600 mb-2 font-medium">{phase.desc}</p>}
+                    <ul className="text-sm text-gray-600 list-disc pl-5 space-y-1 mt-2">{phase.tasks.map((t, i) => <li key={i}>{t}</li>)}</ul>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ========== TAB 2: SRS ==========
+    function SRSView() {
+      const [allWords, setAllWords] = useState(() => SRS.loadAllWords(BUILTIN_VOCAB));
+      const [settings, setSettings] = useState(() => SRS.getSettings());
+      const [stats, setStats] = useState(() => SRS.getStats());
+      const [notes, setNotes] = useState(() => SRS.getNotes());
+      const [mode, setMode] = useState('dashboard');
+      const [queue, setQueue] = useState([]);
+      const [currentIdx, setCurrentIdx] = useState(0);
+      const [flipped, setFlipped] = useState(false);
+      const [sessionStats, setSessionStats] = useState({ reviewed: 0, newLearned: 0 });
+      const [showSettings, setShowSettings] = useState(false);
+      const [showAddForm, setShowAddForm] = useState(false);
+      const [newWord, setNewWord] = useState({ es: '', en: '', zh: '', type: '自定义', example: '', exampleEn: '', exampleZh: '' });
+      const [noteInput, setNoteInput] = useState('');
+
+      useEffect(() => { SRS.saveAllWords(allWords); }, [allWords]);
+      useEffect(() => { SRS.saveSettings(settings); }, [settings]);
+      useEffect(() => { SRS.saveStats(stats); }, [stats]);
+      useEffect(() => { SRS.saveNotes(notes); }, [notes]);
+
+      const dueWords = useMemo(() => SRS.getDueWords(allWords), [allWords]);
+      const newWords = useMemo(() => SRS.getNewWords(allWords), [allWords]);
+      const todayNew = SRS.getTodayNewCount(stats);
+      const canLearnNew = todayNew < settings.dailyNewLimit && newWords.length > 0;
+      const masteredCount = allWords.filter(w => w.status === 'mastered').length;
+      const learningCount = allWords.filter(w => w.status === 'learning' || w.status === 'review').length;
+      const futureLoad = useMemo(() => SRS.predictLoad(allWords), [allWords]);
+      const maxLoad = Math.max(...futureLoad, 1);
+
+      const startReview = () => { const due = SRS.getDueWords(allWords); if (!due.length) return; setQueue([...due]); setCurrentIdx(0); setFlipped(false); setMode('review'); };
+      const startLearn = () => {
+        const remaining = settings.dailyNewLimit - todayNew;
+        const batch = newWords.slice(0, Math.min(remaining, 5));
+        if (!batch.length) return;
+        const updatedWords = [...allWords];
+        const learnQueue = batch.map(w => { const idx = updatedWords.findIndex(uw => uw.id === w.id); const updated = { ...w, status: 'learning', dueDate: Date.now(), interval: 0 }; updatedWords[idx] = updated; return updated; });
+        setAllWords(updatedWords);
+        let ns = { ...stats }; batch.forEach(() => { ns = SRS.recordNewLearned(ns); }); setStats(ns);
+        setSessionStats(p => ({ ...p, newLearned: p.newLearned + batch.length }));
+        setQueue(learnQueue); setCurrentIdx(0); setFlipped(false); setMode('learn');
+      };
+
+      const handleFeedback = (quality) => {
+        const cw = queue[currentIdx]; const updated = SRS.processReview(cw, quality);
+        setAllWords(prev => prev.map(w => w.id === updated.id ? updated : w));
+        setStats(SRS.recordReview({ ...stats }));
+        setSessionStats(p => ({ ...p, reviewed: p.reviewed + 1 }));
+        if (currentIdx + 1 < queue.length) { setCurrentIdx(currentIdx + 1); setFlipped(false); }
+        else {
+          setTimeout(() => {
+            const moreDue = SRS.getDueWords(allWords.map(w => w.id === updated.id ? updated : w));
+            if (moreDue.length > 0 && mode === 'review') { setQueue(moreDue); setCurrentIdx(0); setFlipped(false); }
+            else setMode('complete');
+          }, 100);
+        }
+      };
+
+      const addCustomWord = () => {
+        if (!newWord.es.trim() || !newWord.zh.trim()) { alert('请至少填写西语单词和中文释义。'); return; }
+        setAllWords(prev => [...prev, SRS.initWord({ id: 'custom_' + Date.now(), ...newWord })]);
+        setNewWord({ es: '', en: '', zh: '', type: '自定义', example: '', exampleEn: '', exampleZh: '' }); setShowAddForm(false);
+      };
+      const addNote = (wordId) => { if (!noteInput.trim()) return; setNotes({ ...notes, [wordId]: [...(notes[wordId] || []), { text: noteInput.trim(), time: Date.now() }] }); setNoteInput(''); };
+      const deleteNote = (wordId, ni) => { const wn = [...(notes[wordId] || [])]; wn.splice(ni, 1); setNotes({ ...notes, [wordId]: wn }); };
+
+      const currentWord = queue[currentIdx];
+      const dayLabels = ['今天', '明天', '后天', 'D+3', 'D+4', 'D+5', 'D+6'];
+
+      // ---- Dashboard ----
+      if (mode === 'dashboard') {
+        return (
+          <div className="space-y-6 animate-fade-in">
+            <div className="grid grid-cols-3 gap-4">
+              <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100 text-center">
+                <div className="text-3xl font-black text-orange-500">{dueWords.length}</div>
+                <div className="text-sm text-gray-500 mt-1">待复习</div>
+              </div>
+              <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100 text-center">
+                <div className="text-3xl font-black text-blue-500">{todayNew}<span className="text-lg text-gray-400">/{settings.dailyNewLimit}</span></div>
+                <div className="text-sm text-gray-500 mt-1">今日新学</div>
+              </div>
+              <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100 text-center">
+                <div className="text-3xl font-black text-green-500">{masteredCount}</div>
+                <div className="text-sm text-gray-500 mt-1">已掌握</div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <button onClick={startReview} disabled={dueWords.length === 0}
+                className={`p-6 rounded-xl font-bold text-lg flex items-center justify-center gap-3 transition shadow-sm ${dueWords.length > 0 ? 'bg-orange-500 text-white hover:bg-orange-600 animate-pulse-ring' : 'bg-gray-100 text-gray-400 cursor-not-allowed'}`}>
+                <BookOpen size={24} /> 开始复习 ({dueWords.length} 词)
+              </button>
+              <button onClick={startLearn} disabled={!canLearnNew}
+                className={`p-6 rounded-xl font-bold text-lg flex items-center justify-center gap-3 transition shadow-sm ${canLearnNew ? 'bg-blue-500 text-white hover:bg-blue-600' : 'bg-gray-100 text-gray-400 cursor-not-allowed'}`}>
+                <PlusCircle size={24} /> 学习新词 (剩余 {newWords.length})
+              </button>
+            </div>
+
+            <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+              <h3 className="font-bold text-gray-700 mb-4 flex items-center gap-2"><BarChart size={18} /> 词汇分布</h3>
+              <div className="flex items-center gap-3 mb-3">
+                <div className="flex-1"><div className="flex h-4 rounded-full overflow-hidden bg-gray-100">
+                  {allWords.length > 0 && <>
+                    <div className="bg-green-500 transition-all" style={{ width: `${masteredCount / allWords.length * 100}%` }}></div>
+                    <div className="bg-blue-500 transition-all" style={{ width: `${learningCount / allWords.length * 100}%` }}></div>
+                    <div className="bg-gray-300 transition-all" style={{ width: `${newWords.length / allWords.length * 100}%` }}></div>
+                  </>}
+                </div></div>
+                <span className="text-sm text-gray-500 font-medium whitespace-nowrap">{allWords.length} 词</span>
+              </div>
+              <div className="flex gap-6 text-sm">
+                <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-green-500 inline-block"></span> 已掌握 {masteredCount}</span>
+                <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-blue-500 inline-block"></span> 学习中 {learningCount}</span>
+                <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-gray-300 inline-block"></span> 新词 {newWords.length}</span>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+              <h3 className="font-bold text-gray-700 mb-4 flex items-center gap-2"><Calendar size={18} /> 未来 7 天复习压力</h3>
+              <div className="flex items-end justify-between gap-2 h-32">
+                {futureLoad.map((count, i) => (
+                  <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                    <span className="text-xs font-bold text-gray-600">{count}</span>
+                    <div className="w-full bg-gray-100 rounded-t-md relative" style={{ height: '100px' }}>
+                      <div className={`bar-chart-bar absolute bottom-0 w-full rounded-t-md ${i === 0 ? 'bg-orange-400' : 'bg-blue-400'}`} style={{ height: `${maxLoad > 0 ? (count / maxLoad) * 100 : 0}%` }}></div>
+                    </div>
+                    <span className="text-xs text-gray-500">{dayLabels[i]}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex gap-3 flex-wrap">
+              <button onClick={() => setShowSettings(!showSettings)} className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50 transition"><Settings size={16} /> 设置</button>
+              <button onClick={() => setShowAddForm(!showAddForm)} className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm text-blue-600 hover:bg-blue-50 transition"><PlusCircle size={16} /> 录入生词</button>
+              <button onClick={() => { if (confirm('确定重置所有学习进度？')) { setAllWords(allWords.map(w => SRS.initWord(w))); setStats({}); }}} className="ml-auto flex items-center gap-2 px-4 py-2 bg-white border border-red-200 rounded-lg text-sm text-red-500 hover:bg-red-50 transition">重置进度</button>
+            </div>
+
+            {showSettings && (
+              <div className="bg-white rounded-xl p-6 shadow-sm border border-blue-200 animate-fade-in">
+                <h3 className="font-bold text-gray-700 mb-4">学习设置</h3>
+                <div className="flex items-center gap-4">
+                  <label className="text-sm text-gray-600">每日新词上限：</label>
+                  <input type="range" min="3" max="30" value={settings.dailyNewLimit} onChange={e => setSettings({ ...settings, dailyNewLimit: parseInt(e.target.value) })} className="flex-1" />
+                  <span className="text-lg font-bold text-blue-600 w-8 text-center">{settings.dailyNewLimit}</span>
+                </div>
+              </div>
+            )}
+
+            {showAddForm && (
+              <div className="bg-white p-5 rounded-xl shadow-sm border-2 border-blue-200 animate-fade-in">
+                <h3 className="font-bold text-gray-700 mb-4">添加新词汇</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+                  <input type="text" placeholder="* 西语单词" className="p-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-blue-500 outline-none" value={newWord.es} onChange={e => setNewWord({...newWord, es: e.target.value})} />
+                  <input type="text" placeholder="* 中文释义" className="p-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-blue-500 outline-none" value={newWord.zh} onChange={e => setNewWord({...newWord, zh: e.target.value})} />
+                  <input type="text" placeholder="英文释义" className="p-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-blue-500 outline-none" value={newWord.en} onChange={e => setNewWord({...newWord, en: e.target.value})} />
+                  <input type="text" placeholder="分类" className="p-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-blue-500 outline-none" value={newWord.type} onChange={e => setNewWord({...newWord, type: e.target.value})} />
+                </div>
+                <div className="space-y-3 mb-4">
+                  <input type="text" placeholder="西语例句 (可选)" className="w-full p-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-blue-500 outline-none" value={newWord.example} onChange={e => setNewWord({...newWord, example: e.target.value})} />
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <input type="text" placeholder="例句英文翻译" className="w-full p-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-blue-500 outline-none" value={newWord.exampleEn} onChange={e => setNewWord({...newWord, exampleEn: e.target.value})} />
+                    <input type="text" placeholder="例句中文翻译" className="w-full p-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-blue-500 outline-none" value={newWord.exampleZh} onChange={e => setNewWord({...newWord, exampleZh: e.target.value})} />
+                  </div>
+                </div>
+                <button onClick={addCustomWord} className="w-full py-3 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 transition">保存词汇</button>
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      // ---- Complete Screen ----
+      if (mode === 'complete') {
+        return (
+          <div className="max-w-md mx-auto text-center py-12 animate-fade-in">
+            <div className="text-6xl mb-6">🎉</div>
+            <h2 className="text-2xl font-bold text-gray-800 mb-3">太棒了！</h2>
+            <p className="text-gray-500 mb-2">本轮学习完成</p>
+            <div className="flex justify-center gap-8 my-8">
+              <div className="text-center"><div className="text-3xl font-black text-orange-500">{sessionStats.reviewed}</div><div className="text-sm text-gray-500">已复习</div></div>
+              <div className="text-center"><div className="text-3xl font-black text-blue-500">{sessionStats.newLearned}</div><div className="text-sm text-gray-500">新学</div></div>
+            </div>
+            <button onClick={() => { setMode('dashboard'); setSessionStats({ reviewed: 0, newLearned: 0 }); }} className="px-8 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition">返回仪表盘</button>
+          </div>
+        );
+      }
+
+      // ---- Review / Learn Card ----
+      return (
+        <div className="max-w-lg mx-auto space-y-4 animate-fade-in">
+          <div className="flex items-center justify-between text-sm text-gray-500">
+            <button onClick={() => setMode('dashboard')} className="text-blue-600 hover:text-blue-800 font-medium">&larr; 返回</button>
+            <span>{mode === 'review' ? '复习' : '新学'} {currentIdx + 1} / {queue.length}</span>
+          </div>
+          <div className="w-full bg-gray-200 rounded-full h-1.5"><div className="bg-blue-500 h-1.5 rounded-full transition-all" style={{ width: `${((currentIdx + 1) / queue.length) * 100}%` }}></div></div>
+
+          {currentWord && (
+            <div className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
+              <div className="p-8 text-center cursor-pointer" onClick={() => setFlipped(!flipped)}>
+                <div className="flex justify-between items-start mb-4">
+                  <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-bold">{currentWord.type}</span>
+                  <SpeakButton esText={currentWord.es} enText={currentWord.en} size="small" />
+                </div>
+                <h2 className="text-4xl md:text-5xl font-extrabold text-gray-800 mb-2 break-words">{currentWord.es}</h2>
+                <div className="mt-3 flex justify-center gap-2">
+                  <span className={`text-xs px-2 py-0.5 rounded-full ${currentWord.status === 'mastered' ? 'bg-green-100 text-green-700' : currentWord.status === 'review' ? 'bg-blue-100 text-blue-700' : currentWord.status === 'learning' ? 'bg-yellow-100 text-yellow-700' : 'bg-gray-100 text-gray-500'}`}>
+                    {currentWord.status === 'mastered' ? '已掌握' : currentWord.status === 'review' ? '复习中' : currentWord.status === 'learning' ? '学习中' : '新词'}
+                  </span>
+                  {currentWord.interval > 0 && <span className="text-xs text-gray-400">间隔: {currentWord.interval >= 1440 ? `${Math.round(currentWord.interval / 1440)}天` : `${currentWord.interval}分钟`}</span>}
+                </div>
+                {!flipped && <p className="text-gray-400 text-sm mt-6">点击卡片查看释义</p>}
+              </div>
+
+              {flipped && (
+                <div className="border-t border-gray-100 p-6 animate-flip-in">
+                  <div className="text-center mb-4">
+                    <p className="text-xl text-blue-600 font-bold">{currentWord.en}</p>
+                    <p className="text-lg text-gray-700 font-medium mt-1">{currentWord.zh}</p>
+                  </div>
+                  {currentWord.example && (
+                    <div className="bg-gray-50 p-4 rounded-lg border border-gray-100 mb-4">
+                      <div className="flex items-center justify-between mb-2">
+                        <p className="text-xs text-gray-500 uppercase tracking-wider font-bold">Ejemplo</p>
+                        <SpeakButton esText={currentWord.example} enText={currentWord.exampleEn} size="small" />
+                      </div>
+                      <p className="text-gray-800 font-bold leading-relaxed">{currentWord.example}</p>
+                      {currentWord.exampleEn && <p className="text-sm text-blue-600 mt-2">{currentWord.exampleEn}</p>}
+                      {currentWord.exampleZh && <p className="text-sm text-gray-600 mt-1">{currentWord.exampleZh}</p>}
+                    </div>
+                  )}
+                  <div className="mb-4">
+                    <p className="text-xs text-gray-500 font-bold mb-2 uppercase tracking-wider">助记笔记</p>
+                    {(notes[currentWord.id] || []).map((note, ni) => (
+                      <div key={ni} className="flex items-start gap-2 mb-1.5 bg-yellow-50 p-2 rounded text-sm">
+                        <span className="flex-1 text-gray-700">{note.text}</span>
+                        <button onClick={() => deleteNote(currentWord.id, ni)} className="text-gray-400 hover:text-red-500 text-xs shrink-0">删除</button>
+                      </div>
+                    ))}
+                    <div className="flex gap-2 mt-2">
+                      <input type="text" placeholder="添加助记..." value={noteInput} onChange={e => setNoteInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && addNote(currentWord.id)} className="flex-1 p-2 text-sm border border-gray-200 rounded focus:ring-1 focus:ring-blue-500 outline-none" />
+                      <button onClick={() => addNote(currentWord.id)} className="px-3 py-2 bg-yellow-400 text-yellow-900 rounded text-sm font-bold hover:bg-yellow-500 transition">记</button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-4 gap-2 mt-4">
+                    <button onClick={() => handleFeedback('again')} className="py-3 rounded-lg font-bold text-sm bg-red-50 text-red-600 hover:bg-red-100 border border-red-200 transition flex flex-col items-center gap-0.5">
+                      <span>不认识</span><span className="text-xs font-normal text-red-400">1分钟</span>
+                    </button>
+                    <button onClick={() => handleFeedback('hard')} className="py-3 rounded-lg font-bold text-sm bg-orange-50 text-orange-600 hover:bg-orange-100 border border-orange-200 transition flex flex-col items-center gap-0.5">
+                      <span>模糊</span><span className="text-xs font-normal text-orange-400">{currentWord.interval <= 1 ? '5分钟' : currentWord.interval <= 5 ? '15分钟' : `${Math.round(currentWord.interval * 1.2)}分`}</span>
+                    </button>
+                    <button onClick={() => handleFeedback('good')} className="py-3 rounded-lg font-bold text-sm bg-green-50 text-green-600 hover:bg-green-100 border border-green-200 transition flex flex-col items-center gap-0.5">
+                      <span>认识</span><span className="text-xs font-normal text-green-400">{(currentWord.status === 'new' || currentWord.status === 'learning') && currentWord.repetitions < 1 ? '10分钟' : currentWord.interval === 0 ? '1天' : `${Math.round(currentWord.interval * currentWord.easeFactor) >= 1440 ? Math.round(currentWord.interval * currentWord.easeFactor / 1440) + '天' : Math.round(currentWord.interval * currentWord.easeFactor) + '分'}`}</span>
+                    </button>
+                    <button onClick={() => handleFeedback('easy')} className="py-3 rounded-lg font-bold text-sm bg-blue-50 text-blue-600 hover:bg-blue-100 border border-blue-200 transition flex flex-col items-center gap-0.5">
+                      <span>太简单</span><span className="text-xs font-normal text-blue-400">{(currentWord.status === 'new' || currentWord.status === 'learning') ? '4天' : `${Math.round(currentWord.interval * currentWord.easeFactor * 1.5) >= 1440 ? Math.round(currentWord.interval * currentWord.easeFactor * 1.5 / 1440) + '天' : Math.round(currentWord.interval * currentWord.easeFactor * 1.5) + '分'}`}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // ========== TAB 3: Shadowing ==========
+    function ShadowingView() {
+      const [allSentences, setAllSentences] = useState(() => {
+        try {
+          const raw = localStorage.getItem('srs_sentences');
+          if (raw) { const stored = JSON.parse(raw); const ids = new Set(stored.map(s => s.id)); BUILTIN_SENTENCES.forEach(bs => { if (!ids.has(bs.id)) stored.push(bs); }); return stored; }
+        } catch {} return [...BUILTIN_SENTENCES];
+      });
+      const [activeSentence, setActiveSentence] = useState(allSentences[0]);
+      const [isRecording, setIsRecording] = useState(false);
+      const [transcript, setTranscript] = useState('');
+      const [score, setScore] = useState(null);
+      const recognitionRef = useRef(null);
+      const [showAddSentence, setShowAddSentence] = useState(false);
+      const [newSentence, setNewSentence] = useState({ text: '', en: '', zh: '' });
+
+      useEffect(() => { localStorage.setItem('srs_sentences', JSON.stringify(allSentences)); }, [allSentences]);
+
+      useEffect(() => {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SR && activeSentence) {
+          const r = new SR(); r.continuous = false; r.interimResults = false; r.lang = 'es-ES';
+          r.onresult = (e) => { const t = e.results[0][0].transcript; setTranscript(t); calculateScore(t, activeSentence.text); };
+          r.onend = () => setIsRecording(false);
+          r.onerror = (e) => { setIsRecording(false); setTranscript('无法识别，请检查麦克风权限。(' + e.error + ')'); };
+          recognitionRef.current = r;
+        }
+      }, [activeSentence]);
+
+      const toggleRecording = () => {
+        if (!recognitionRef.current) { alert("浏览器不支持语音识别，建议使用 Chrome 或 Edge。"); return; }
+        if (isRecording) { recognitionRef.current.stop(); setIsRecording(false); }
+        else { setTranscript(''); setScore(null); try { recognitionRef.current.start(); setIsRecording(true); } catch (e) { console.error(e); } }
+      };
+
+      const calculateScore = (spoken, target) => {
+        const clean = s => s.toLowerCase().replace(/[.,¿?¡!]/g, '');
+        const sw = clean(spoken).split(' '); const tw = clean(target).split(' ');
+        let m = 0; sw.forEach(w => { if (tw.includes(w)) m++; });
+        setScore(Math.min(100, Math.round((m / tw.length) * 100)));
+      };
+
+      const addSentence = () => {
+        if (!newSentence.text.trim()) { alert("请输入西语原句"); return; }
+        setAllSentences(p => [...p, { id: 'cs_' + Date.now(), ...newSentence }]);
+        setShowAddSentence(false); setNewSentence({ text: '', en: '', zh: '' });
+      };
+
+      return (
+        <div className="max-w-4xl mx-auto space-y-6 animate-fade-in">
+          <div className="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6 rounded-r shadow-sm">
+            <p className="text-sm text-blue-800 leading-relaxed"><strong>沉浸式跟读 (Shadowing)：</strong> 点击句子 → 听原音 → 按麦克风录音。系统会基于语音识别为您打分！</p>
+          </div>
+          <div className="grid lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-1 bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden flex flex-col h-[500px]">
+              <div className="bg-gray-50 px-4 py-3 border-b border-gray-200 font-bold text-gray-700 flex justify-between items-center">
+                <span className="flex items-center gap-2"><BookOpen size={16}/> 句型库</span>
+                <button onClick={() => setShowAddSentence(!showAddSentence)} className="text-blue-600 hover:text-blue-800 bg-blue-100 p-1.5 rounded-md transition"><PlusCircle size={18} /></button>
+              </div>
+              {showAddSentence && (
+                <div className="p-4 bg-blue-50 border-b border-blue-100 space-y-3 animate-fade-in">
+                  <input type="text" placeholder="* 西语原句" className="w-full p-2 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 outline-none" value={newSentence.text} onChange={e => setNewSentence({...newSentence, text: e.target.value})} />
+                  <input type="text" placeholder="英文翻译" className="w-full p-2 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 outline-none" value={newSentence.en} onChange={e => setNewSentence({...newSentence, en: e.target.value})} />
+                  <input type="text" placeholder="中文翻译" className="w-full p-2 text-sm border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 outline-none" value={newSentence.zh} onChange={e => setNewSentence({...newSentence, zh: e.target.value})} />
+                  <button onClick={addSentence} className="w-full py-2 bg-blue-600 text-white text-sm font-medium rounded hover:bg-blue-700 transition">保存句子</button>
+                </div>
+              )}
+              <ul className="divide-y divide-gray-100 overflow-y-auto flex-1">
+                {allSentences.map(item => (
+                  <li key={item.id} className={`p-4 cursor-pointer transition ${activeSentence?.id === item.id ? 'bg-blue-50 border-l-4 border-blue-600' : 'hover:bg-gray-50'}`}
+                    onClick={() => { setActiveSentence(item); setTranscript(''); setScore(null); }}>
+                    <p className={`text-sm font-medium line-clamp-3 ${activeSentence?.id === item.id ? 'text-blue-800' : 'text-gray-700'}`}>{item.text}</p>
+                    {activeSentence?.id !== item.id && <p className="text-xs text-gray-400 mt-1 line-clamp-1">{item.zh}</p>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="lg:col-span-2 space-y-4">
+              {activeSentence && (
+                <div className="bg-white p-6 md:p-8 rounded-xl shadow-sm border border-gray-200">
+                  <h3 className="text-2xl font-bold text-gray-800 mb-4 leading-tight">{activeSentence.text}</h3>
+                  <div className="mb-8 p-4 bg-gray-50 rounded-lg border border-gray-100 space-y-2">
+                    <p className="text-blue-700 font-medium text-lg">{activeSentence.en}</p>
+                    <p className="text-gray-600 font-medium">{activeSentence.zh}</p>
+                  </div>
+                  <div className="flex justify-center gap-4 mb-10 flex-wrap">
+                    <button onClick={() => TTS.speak(activeSentence.text, 'es-ES', 0.85)} className="flex items-center gap-2 px-6 py-3 bg-orange-100 text-orange-700 font-bold rounded-full hover:bg-orange-200 transition shadow-sm transform hover:scale-105"><Play size={20} /> 听西语原音</button>
+                    <button onClick={() => TTS.speak(activeSentence.en, 'en-US', 0.9)} className="flex items-center gap-2 px-6 py-3 bg-indigo-100 text-indigo-700 font-bold rounded-full hover:bg-indigo-200 transition shadow-sm transform hover:scale-105"><Play size={20} /> 听英语翻译</button>
+                  </div>
+                  <div className="border-t border-gray-100 pt-8">
+                    <div className="flex flex-col items-center">
+                      <button onClick={toggleRecording} className={`p-6 md:p-8 rounded-full text-white shadow-xl transition-all transform ${isRecording ? 'bg-red-500 hover:bg-red-600 scale-110 animate-pulse' : 'bg-blue-600 hover:bg-blue-700 hover:scale-105'}`}><Mic size={36} /></button>
+                      <p className="mt-5 font-bold text-gray-700">{isRecording ? '正在聆听... (Habla ahora)' : '点击麦克风开始跟读'}</p>
+                      {!isRecording && <p className="text-sm text-gray-400 mt-1">请确保环境安静且允许了麦克风权限</p>}
+                    </div>
+                    {transcript && (
+                      <div className="mt-8 bg-white p-5 rounded-xl border-2 border-blue-100 shadow-sm animate-fade-in">
+                        <p className="text-sm text-gray-500 mb-2 font-medium">系统识别到您说的是：</p>
+                        <p className="text-gray-800 text-lg font-medium leading-relaxed bg-blue-50 p-3 rounded">{transcript}</p>
+                        {score !== null && (
+                          <div className="mt-5 pt-5 border-t border-gray-100">
+                            <div className="flex items-center gap-4">
+                              <span className="text-sm font-bold text-gray-600 whitespace-nowrap">匹配度:</span>
+                              <div className="flex-1 bg-gray-200 rounded-full h-5 overflow-hidden shadow-inner"><div className={`h-full transition-all duration-1000 ${score >= 80 ? 'bg-green-500' : score >= 50 ? 'bg-yellow-500' : 'bg-red-500'}`} style={{ width: score + '%' }}></div></div>
+                              <span className={`font-black text-xl ${score >= 80 ? 'text-green-600' : score >= 50 ? 'text-yellow-600' : 'text-red-600'}`}>{score}%</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ========== RENDER ==========
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<SpanishHelper />);
+  </script>
+</body>
+</html>
